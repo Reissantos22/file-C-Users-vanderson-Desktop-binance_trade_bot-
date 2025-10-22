@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Binance Trade Bot</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.0/socket.io.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #007bff;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .data-item {
+            background-color: #e9ecef;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+        .data-item strong {
+            display: block;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+            color: #0056b3;
+        }
+        .log-box {
+            background-color: #333;
+            color: #0f0;
+            padding: 15px;
+            border-radius: 5px;
+            height: 300px;
+            overflow-y: scroll;
+            font-family: monospace;
+            white-space: pre-wrap;
+            margin-bottom: 20px;
+        }
+        .profit-loss-box {
+            background-color: #28a745;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            text-align: center;
+            font-size: 1.2em;
+            margin-top: 20px;
+        }
+        .profit-loss-box.negative {
+            background-color: #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Binance Trade Bot - Monitoramento em Tempo Real</h1>
+
+        <div class="data-grid">
+            <div class="data-item">
+                <strong>Ativo:</strong> <span id="symbol">--</span>
+            </div>
+            <div class="data-item">
+                <strong>Preço Atual:</strong> <span id="current_price">--</span>
+            </div>
+            <div class="data-item">
+                <strong>SMA Rápida:</strong> <span id="sma_fast">--</span>
+            </div>
+            <div class="data-item">
+                <strong>SMA Lenta:</strong> <span id="sma_slow">--</span>
+            </div>
+            <div class="data-item">
+                <strong>RSI:</strong> <span id="rsi">--</span>
+            </div>
+            <div class="data-item">
+                <strong>Sinal de Compra:</strong> <span id="buy_signal">--</span>
+            </div>
+            <div class="data-item">
+                <strong>Sinal de Venda:</strong> <span id="sell_signal">--</span>
+            </div>
+            <div class="data-item">
+                <strong>Posição Aberta:</strong> <span id="position_open">--</span>
+            </div>
+            <div class="data-item">
+                <strong>Preço Última Compra:</strong> <span id="last_buy_price">--</span>
+            </div>
+        </div>
+
+        <div class="profit-loss-box" id="profit_loss_display">
+            <strong>P&L da Posição:</strong> <span id="profit_loss">0.0000</span>
+        </div>
+
+        <h2>Logs do Bot</h2>
+        <div class="log-box" id="log_output"></div>
+    </div>
+
+    <script type="text/javascript">
+        var socket = io();
+
+        socket.on('connect', function() {
+            console.log('Conectado ao servidor SocketIO');
+        });
+
+        socket.on('market_data', function(data) {
+            document.getElementById('symbol').innerText = data.symbol;
+            document.getElementById('current_price').innerText = data.current_price;
+            document.getElementById('sma_fast').innerText = data.sma_fast;
+            document.getElementById('sma_slow').innerText = data.sma_slow;
+            document.getElementById('rsi').innerText = data.rsi;
+            document.getElementById('buy_signal').innerText = data.buy_signal ? 'SIM' : 'NÃO';
+            document.getElementById('sell_signal').innerText = data.sell_signal ? 'SIM' : 'NÃO';
+            document.getElementById('position_open').innerText = data.position_open ? 'SIM' : 'NÃO';
+            document.getElementById('last_buy_price').innerText = data.last_buy_price;
+
+            logMessage(`[${data.timestamp}] ${data.symbol} - Preço: ${data.current_price} | SMA_FAST: ${data.sma_fast} | SMA_SLOW: ${data.sma_slow} | RSI: ${data.rsi}`);
+        });
+
+        socket.on('bot_message', function(data) {
+            logMessage(`[BOT] ${data.message}`, data.type);
+        });
+
+        socket.on('profit_loss', function(data) {
+            const plElement = document.getElementById('profit_loss');
+            const plBox = document.getElementById('profit_loss_display');
+            plElement.innerText = data.value;
+
+            if (parseFloat(data.value) < 0) {
+                plBox.classList.add('negative');
+            } else {
+                plBox.classList.remove('negative');
+            }
+        });
+
+        function logMessage(message, type = 'info') {
+            const logOutput = document.getElementById('log_output');
+            const p = document.createElement('p');
+            p.innerText = message;
+            if (type === 'error') {
+                p.style.color = 'red';
+            } else if (type === 'info') {
+                p.style.color = 'white';
+            }
+            logOutput.appendChild(p);
+            logOutput.scrollTop = logOutput.scrollHeight; // Auto-scroll to bottom
+        }
+    </script>
+</body>
+</html>
+
